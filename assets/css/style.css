@@ -436,3 +436,7 @@ html { scroll-padding-top: 140px; }
   body:not(:has(#impressao)) .artigo { padding: 18mm 20mm; }
   .prece { border: 0; box-shadow: none; font-size: 14pt; }
 }
+
+/* sem estilos inline (CSP sem unsafe-inline) */
+.img-404 { margin: 0 auto 1rem; }
+.artigo .aviso-topo { margin-top: 0; }
