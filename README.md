@@ -6,10 +6,10 @@ Site estático (HTML + CSS + JS), hospedado no GitHub Pages a partir da branch `
 
 ## Como editar
 
-- Páginas: `index.html`, `sobre-nos/`, `blog/`, `referencias/`, `contato/`, `privacidade.html`
-- Novo artigo no blog: copie `blog/constelacao-familiar.html`, troque o texto e adicione um cartão em `blog/index.html`
-- Cores e layout: `assets/css/style.css` (cores no topo, em `:root`)
-- Imagens: `assets/img/`
-- E-mail que recebe o formulário de contato: `assets/js/main.js` (`EMAIL_DESTINO`)
+**Não edite as páginas HTML à mão.** Elas são montadas por um gerador, guardado em repositório privado, e a próxima geração apaga a edição manual. Podem ser editados aqui: `assets/css/style.css`, `assets/js/` e `assets/img/`.
 
-Qualquer alteração enviada para a branch `main` é publicada automaticamente em 1–2 minutos.
+## Como publicar
+
+1. **Testar localmente:** gerar numa cópia do site e conferir no navegador.
+2. **GitHub:** enviar um branch (ex.: `previa/assunto`).
+3. **Produção:** juntar o branch na `main`. O que entra na `main` vai ao ar em 1 a 2 minutos.
