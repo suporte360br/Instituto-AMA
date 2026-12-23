@@ -334,7 +334,7 @@ html { scroll-padding-top: 140px; }
 @media (max-width: 860px) { .book-chamada { flex-direction: column; align-items: flex-start; padding: 1.5rem; } }
 
 .montador-grade { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
-.montador-form fieldset { border: 1px solid var(--borda); border-radius: 12px; padding: 1.1rem 1.25rem 1.25rem; margin: 0 0 1.25rem; background: #fff; }
+.montador-form fieldset { min-width: 0; border: 1px solid var(--borda); border-radius: 12px; padding: 1.1rem 1.25rem 1.25rem; margin: 0 0 1.25rem; background: #fff; }
 .montador-form legend { font-family: "Yeseva One", Georgia, serif; font-size: 1.2rem; color: var(--escuro); padding: 0 .4rem; }
 .montador-form label { display: block; font-weight: 500; font-size: .92rem; margin-bottom: .8rem; }
 .montador-form input[type="text"] { display: block; width: 100%; margin-top: .3rem; font: inherit; font-weight: 400; padding: .6rem .7rem; border-radius: 8px; border: 1px solid #d9c6d0; }
@@ -367,7 +367,7 @@ html { scroll-padding-top: 140px; }
 .b-link { font: inherit; color: var(--rosa); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 .b-link[hidden] { display: none; }
 .previa h2 { margin-top: 0; }
-@media (max-width: 960px) { .montador-grade { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { .montador-grade { grid-template-columns: minmax(0, 1fr); } }
 
 /* Páginas do book (A4 = 794 x 1123 px), reduzidas na prévia por --k */
 .book { --k: .6; }
