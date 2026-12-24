@@ -3,6 +3,15 @@ if (location.protocol === 'http:' && location.hostname.endsWith('institutoama.so
   location.replace('https://institutoama.social.br' + location.pathname + location.search + location.hash);
 }
 
+// Logo com chapéu de Natal: liga sozinha em 1º de dezembro e volta ao normal em 7 de janeiro
+const dataNatal = new Date();
+if (dataNatal.getMonth() === 11 || (dataNatal.getMonth() === 0 && dataNatal.getDate() <= 6)) {
+  document.querySelectorAll('.marca img').forEach((img) => {
+    const nome = img.closest('.rodape') ? 'logo-natal-rodape.png' : 'logo-natal.png';
+    img.src = img.src.replace('logo-icone.png', nome);
+  });
+}
+
 // Menu mobile
 const botaoMenu = document.querySelector('.menu-btn');
 const menu = document.getElementById('menu');
