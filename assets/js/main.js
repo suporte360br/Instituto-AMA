@@ -55,32 +55,56 @@ let catAtual = '';
 let indice = null;
 const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const carregarIndice = () => indice || (indice = fetch('busca.json').then((r) => r.json()).catch(() => []));
+// palavras que não ajudam a achar o assunto
+const VAZIAS = new Set(('a o as os um uma uns umas de do da dos das em no na nos nas por pelo pela para pra pro com sem sob sobre e ou mas que se ' +
+  'me te lhe eu tu ele ela eles elas voce voces meu minha meus minhas seu sua seus suas nosso nossa isso isto esse essa este esta ' +
+  'ao aos como quando onde qual quais quem porque ser sou estou esta estao foi tem tenho ter muito muita mais menos ja nao sim ' +
+  'consigo posso quero preciso devo lidar fazer faco faz fazendo ficar alguem algo coisa coisas pessoa pessoas gente dia depois sentindo sinto sentir me').split(' '));
+const separar = (s) => semAcento(s).split(/[^a-z0-9]+/).filter(Boolean);
+// começo da palavra, para achar também plural, feminino e verbos (triste → tristeza)
+const raiz = (p) => (p.length >= 8 ? p.slice(0, -3) : p.length >= 6 ? p.slice(0, -2) : p.length === 5 ? p.slice(0, -1) : p);
+// pontos de cada matéria para a frase buscada: { slug: pontos }; só entram as que combinam de verdade
+function pontuarBusca(lista, frase) {
+  const todas = [...new Set(separar(frase))].filter((p) => p.length > 1);
+  const uteis = todas.filter((p) => !VAZIAS.has(p));
+  const palavras = uteis.length ? uteis : todas;
+  if (!palavras.length) return null;
+  const campos = lista.map((m) => [[separar(m.t), 10], [separar(m.k || ''), 8], [separar(m.c + ' ' + m.r), 4], [separar(m.x), 1]]);
+  const total = lista.map(() => 0);
+  palavras.forEach((p) => {
+    const r = raiz(p);
+    const notas = campos.map((cs) => cs.reduce((soma, [ws, peso]) => {
+      let exatas = 0;
+      let parecidas = 0;
+      ws.forEach((w) => { if (w === p || w === p + 's') exatas++; else if (w.startsWith(p.length > 3 ? r : p + '#')) parecidas++; });
+      const vezes = peso === 1 ? Math.min(exatas + parecidas * 0.4, 6) / 2 : Math.min(exatas + parecidas * 0.6, 1);
+      return soma + peso * vezes;
+    }, 0));
+    const achadas = notas.filter((n) => n > 0).length;
+    const raridade = Math.log(1 + lista.length / (achadas || 1)); // palavra rara vale mais
+    notas.forEach((n, i) => { total[i] += n * raridade; });
+  });
+  const melhor = Math.max(...total);
+  if (palavras.length > 1 && melhor < 3) return {}; // só coincidências soltas no texto
+  const corte = palavras.length > 1 ? melhor * 0.4 : 0;
+  const mapa = {};
+  lista.forEach((m, i) => { if (total[i] > 0 && total[i] >= corte) mapa[m.s] = total[i]; });
+  return mapa;
+}
+const RISCO = /suicid|(me|se) matar|quero morrer|vontade de morrer|tirar (a )?minha (propria )?vida|acabar com (tudo|a minha vida|minha vida)|nao aguento mais|desistir da vida|nao quero (mais )?viver/;
 async function aplicarFiltros() {
   const cartoes = document.querySelectorAll('#materias .cartao');
-  const termo = campoBusca ? semAcento(campoBusca.value.trim()) : '';
-  const palavras = termo.split(/s+/).filter((p) => p.length > 1);
-  let mapa = null;
-  if (palavras.length) {
-    const lista = await carregarIndice();
-    mapa = {};
-    lista.forEach((m) => { mapa[m.s] = { topo: semAcento(m.t), meio: semAcento(m.c + ' ' + m.r), corpo: m.x }; });
-  }
+  const frase = campoBusca ? campoBusca.value.trim() : '';
+  const mapa = frase ? pontuarBusca(await carregarIndice(), frase) : null;
+  if (campoBusca && frase !== campoBusca.value.trim()) return; // a pessoa continuou digitando
   const grade = document.getElementById('materias');
   if (grade && !grade.dataset.ordem) cartoes.forEach((c, i) => { c.dataset.ordem = i; grade.dataset.ordem = '1'; });
-  const conta = (txt, p) => txt.split(p).length - 1;
   let visiveis = 0;
   cartoes.forEach((c) => {
-    const slug = (c.getAttribute('href') || '').replace(/.html$/, '');
-    const okCat = catAtual === '' || c.dataset.cat === catAtual;
-    let pontos = 0;
-    let okBusca = true;
-    if (mapa) {
-      const m = mapa[slug] || { topo: semAcento(c.textContent), meio: '', corpo: '' };
-      okBusca = palavras.every((p) => m.topo.includes(p) || m.meio.includes(p) || m.corpo.includes(p));
-      palavras.forEach((p) => { pontos += conta(m.topo, p) * 100 + conta(m.meio, p) * 30 + Math.min(conta(m.corpo, p), 20); });
-    }
+    const slug = (c.getAttribute('href') || '').replace(/\.html$/, '');
+    const pontos = mapa ? mapa[slug] || 0 : 0;
     c.dataset.pontos = pontos;
-    c.hidden = !(okCat && okBusca);
+    c.hidden = !((catAtual === '' || c.dataset.cat === catAtual) && (!mapa || pontos > 0));
     if (!c.hidden) visiveis++;
   });
   if (grade) {
@@ -88,9 +112,18 @@ async function aplicarFiltros() {
       .forEach((c) => grade.appendChild(c));
   }
   if (infoBusca) {
-    infoBusca.textContent = palavras.length
-      ? (visiveis ? `${visiveis} matéria${visiveis > 1 ? 's' : ''} encontrada${visiveis > 1 ? 's' : ''} para “${campoBusca.value.trim()}”.` : `Nenhuma matéria encontrada para “${campoBusca.value.trim()}”. Tente outra palavra.`)
-      : '';
+    const s = visiveis > 1 ? 's' : '';
+    infoBusca.textContent = !mapa ? ''
+      : visiveis ? `${visiveis} matéria${s} encontrada${s} para “${frase}”.`
+        : `Nenhuma matéria encontrada para “${frase}”. Tente outra palavra${catAtual ? ' ou escolha “Todas”' : ''}.`;
+    if (mapa && RISCO.test(semAcento(frase))) {
+      const apoio = document.createElement('strong');
+      const tel = document.createElement('a');
+      tel.href = 'tel:188';
+      tel.textContent = '188 (CVV)';
+      apoio.append(' Você não está sozinho. Se quiser conversar agora, ligue ', tel, ', gratuito e 24 horas. Em emergência, 192.');
+      infoBusca.append(apoio);
+    }
   }
 }
 filtros.forEach((botao) => {
